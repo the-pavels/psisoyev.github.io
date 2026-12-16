@@ -1,12 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import PostList from '../components/PostList.astro';
 import portrait from '../assets/portrait.png';
-import { person, profile, profileShort, experience, skills, education, languages } from '../data/cv';
-import { getPosts, isOutdated } from '../lib/posts';
-
-const posts = (await getPosts()).filter((post) => !isOutdated(post)).slice(0, 4);
+import { person, profile, experience, skills, education, languages } from '../data/cv';
 
 // Value for data-detail, which hides an element in the TL;DR view. Astro would render
 // `false` as data-detail="false", which still matches, so the attribute is left out instead.
@@ -45,37 +41,32 @@ const jsonLd = {
   <header class="wrap cols intro">
     <div class="who">
       <h1>{person.name}</h1>
-      <ul class="headline">{person.headline.map((item) => <li>{item}</li>)}</ul>
-      <p class="location">{person.location}</p>
-      <div class="reach">
-        <ul class="contacts">
-          <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
-          <li><a href={person.links.linkedin}>LinkedIn</a></li>
-          <li><a href={person.links.github}>GitHub</a></li>
-          <li class="print-only">pavels.im</li>
-        </ul>
-        <a class="btn btn--primary no-print" href={`mailto:${person.email}`}>Email me</a>
-        <div class="view-toggle no-print" role="group" aria-label="CV length">
-          <button type="button" data-view="tldr" aria-pressed="false">TL;DR</button>
-          <button type="button" data-view="full" aria-pressed="true">Full</button>
-        </div>
-      </div>
+      <p class="headline">{person.headline}</p>
     </div>
     <figure class="photo portrait">
       <Image src={portrait} alt={`Portrait of ${person.name}`} widths={[380]} sizes="14rem" loading="eager" />
     </figure>
+    <div class="overview">
+      <p class="location">{person.location}<span class="no-print">Open to leadership roles</span></p>
+      <p class="profile" id="profile">{profile}</p>
+      <ul class="contacts">
+        <li class="no-print"><a class="btn btn--primary" href={`mailto:${person.email}`}>Email me</a></li>
+        <li class="print-only"><a href={`mailto:${person.email}`}>{person.email}</a></li>
+        <li><a href={person.links.linkedin}>LinkedIn</a></li>
+        <li><a href={person.links.github}>GitHub</a></li>
+        <li class="print-only">pavels.im</li>
+      </ul>
+    </div>
   </header>
 
-  <section class="wrap cols part summary" aria-labelledby="profile">
-    <h2 id="profile" class="label-head">Profile</h2>
-    <div class="body">
-      <p class="profile" data-detail>{profile}</p>
-      <p class="profile" data-summary>{profileShort}</p>
-    </div>
-  </section>
-
   <section class="wrap cols part" aria-labelledby="experience">
-    <h2 id="experience" class="label-head">Experience</h2>
+    <div class="experience-head">
+      <h2 id="experience" class="label-head">Experience</h2>
+      <div class="view-toggle no-print" role="group" aria-label="CV length">
+        <button type="button" data-view="tldr" aria-pressed="false">TL;DR</button>
+        <button type="button" data-view="full" aria-pressed="true">Full CV</button>
+      </div>
+    </div>
     <div class="body">
       {
         experience.map((r) => {
@@ -152,15 +143,6 @@ const jsonLd = {
     </ul>
   </section>
 
-  <section class="wrap cols part no-print writing" aria-labelledby="writing">
-    <h2 id="writing" class="label-head">Writing</h2>
-    <div class="body">
-      <p class="lead">Long-form posts on software engineering: how AI changes the work, and earlier deep dives into Scala, functional programming and event-driven systems.</p>
-      <PostList posts={posts} />
-      <a class="btn btn--secondary" href="/blog/">All posts</a>
-    </div>
-  </section>
-
   <section class="wrap cols part no-print contact" id="contact" aria-labelledby="contact-head">
     <h2 id="contact-head" class="label-head">Contact</h2>
     <div class="body">
@@ -205,20 +187,12 @@ const jsonLd = {
 
 <style>
   /*
-   * TL;DR view: data-detail hides, data-summary shows only here.
+   * TL;DR view hides the details.
    * !important because hiding must beat layout rules such as `.skills div { display: grid }`,
    * which tie on specificity once Astro scopes them.
    */
   :global(html[data-cv='tldr']) [data-detail] {
     display: none !important;
-  }
-
-  [data-summary] {
-    display: none;
-  }
-
-  :global(html[data-cv='tldr']) [data-summary] {
-    display: block;
   }
 
   /*
@@ -236,65 +210,143 @@ const jsonLd = {
     }
   }
 
-  /* Intro: name, role and ways to reach me; a small portrait on the right */
+  /* On narrow screens the overview continues below the portrait. */
   .intro {
-    row-gap: var(--space-xl);
-    padding-block: var(--space-xl) var(--space-lg);
+    padding-top: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  @media (width < 56rem) {
+    .intro {
+      grid-template-columns: minmax(0, 1fr) min(17vw, 6rem);
+    }
+  }
+
+  .overview {
+    grid-column: 1 / -1;
+    max-width: 44rem;
   }
 
   h1 {
-    font-size: var(--text-title);
+    font-size: min(9.5vw, 3.5rem);
     letter-spacing: -0.045em;
     line-height: 0.92;
   }
 
-  /* Separators sit before every item; the one that starts a line is clipped */
   .headline {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: var(--space-2xs);
-    margin: var(--space-md) 0 0 calc(-1 * var(--space-sm));
-    padding: 0;
-    overflow: clip;
-    list-style: none;
+    margin: var(--space-sm) 0 0;
     font-family: var(--font-display);
-    font-size: var(--text-xl);
+    font-size: clamp(1.0625rem, 5.1vw, 1.625rem);
     font-weight: 700;
     letter-spacing: -0.02em;
-  }
-
-  .headline li {
-    margin-left: -1px;
-    padding-inline: var(--space-sm);
-    border-left: 1px solid var(--color-muted);
     line-height: 1.2;
   }
 
   .location {
-    margin: var(--space-xs) 0 0;
+    margin: var(--space-sm) 0 0;
+    font-size: clamp(0.875rem, 3.85vw, var(--text-base));
     color: var(--color-muted);
   }
 
-  .reach {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-md) var(--space-xl);
-    margin-top: var(--space-lg);
+  .location span::before {
+    content: ' · ';
+  }
+
+  @media (width < 22rem) {
+    .location span {
+      display: block;
+    }
+
+    .location span::before {
+      content: none;
+    }
+  }
+
+  .profile {
+    margin: clamp(1rem, 2vw, 1.5rem) 0 0;
+    font-size: clamp(1.125rem, 2vw, var(--text-lg));
   }
 
   .contacts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-lg);
-    margin: 0;
+    align-items: center;
+    gap: var(--space-xs) clamp(1rem, 5vw, 1.5rem);
+    margin: var(--space-lg) 0 0;
     padding: 0;
     list-style: none;
     font-weight: 500;
   }
 
+  @media (max-width: 32rem) {
+    .contacts {
+      font-size: 1rem;
+    }
+
+    .contacts .btn {
+      min-height: 44px;
+      padding-inline: var(--space-md);
+    }
+  }
+
   .print-only {
     display: none;
+  }
+
+  .portrait {
+    align-self: start;
+  }
+
+  .portrait img {
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: 50% 15%;
+  }
+
+  @media (min-width: 56rem) {
+    .who,
+    .overview {
+      grid-column: 1 / 10;
+    }
+
+    h1 {
+      font-size: var(--text-title);
+    }
+
+    .headline {
+      font-size: clamp(var(--text-xl), 2.15vw, 1.875rem);
+      margin-top: var(--space-md);
+    }
+
+    .location {
+      margin-top: var(--space-xs);
+    }
+
+    .portrait {
+      grid-area: 1 / 10 / 3 / 13;
+      justify-self: end;
+      width: min(100%, 14rem);
+    }
+  }
+
+  @media screen {
+    .intro::after,
+    .contact::before {
+      content: '';
+      grid-column: 1 / -1;
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .intro::after {
+      margin-top: var(--space-3xl);
+    }
+  }
+
+  .experience-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-md);
   }
 
   /* TL;DR / Full switch: hidden until the head script has set data-cv, so never without JavaScript */
@@ -311,7 +363,7 @@ const jsonLd = {
 
   .view-toggle button {
     min-height: 44px;
-    padding-inline: var(--space-md);
+    padding-inline: var(--space-sm);
     border: 0;
     border-radius: 0;
     background: none;
@@ -325,40 +377,15 @@ const jsonLd = {
       color var(--dur-short) var(--ease-out);
   }
 
-  .view-toggle button:hover {
+  .view-toggle button[aria-pressed='false']:hover {
     color: var(--color-mark-text);
   }
 
-  /* Styled from the root attribute, not aria-pressed, so the right half is filled on first paint */
+  /* Set the selection before the click handlers load. */
   :global(html[data-cv='tldr']) [data-view='tldr'],
   :global(html[data-cv='full']) [data-view='full'] {
     background: var(--color-ink);
     color: var(--color-paper);
-  }
-
-  .portrait {
-    order: -1;
-    align-self: start;
-    width: 5.5rem;
-  }
-
-  .portrait img {
-    aspect-ratio: 1;
-    object-fit: cover;
-    object-position: 50% 15%;
-  }
-
-  @media (min-width: 56rem) {
-    .who {
-      grid-column: 1 / 10;
-    }
-
-    .portrait {
-      order: 0;
-      grid-column: 10 / 13;
-      justify-self: end;
-      width: min(100%, 14rem);
-    }
   }
 
   /* Section labels hang in columns 1 to 3, content runs from column 4 */
@@ -368,17 +395,24 @@ const jsonLd = {
     line-height: 1.15;
   }
 
-  .cols > .body {
+  .body {
     min-width: 0;
     max-width: var(--measure);
   }
 
   @media (min-width: 56rem) {
+    .experience-head,
     .label-head {
       grid-column: 1 / 4;
     }
 
-    .cols > .body {
+    .experience-head {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+
+    .body {
       grid-column: 4 / 13;
     }
   }
@@ -388,15 +422,8 @@ const jsonLd = {
     margin-top: var(--space-3xl);
   }
 
-  /* Profile */
-  .summary {
-    margin-top: var(--space-2xl);
-  }
-
-  .profile {
-    margin: 0;
-    font-size: var(--text-lg);
-    line-height: 1.5;
+  #experience {
+    scroll-margin-top: var(--space-lg);
   }
 
   /* Experience: one column per role, dates set flush right on the title line */
@@ -531,34 +558,9 @@ const jsonLd = {
     color: var(--color-muted);
   }
 
-  /* Writing and contact */
-  .writing {
-    margin-top: var(--space-4xl);
-  }
-
-  .writing .body {
-    display: grid;
-    gap: var(--space-lg);
-    justify-items: start;
-  }
-
-  .writing .body > :global(*) {
-    width: 100%;
-  }
-
-  .writing .body > .btn {
-    width: auto;
-  }
-
-  .lead {
-    max-width: 40rem;
-    margin: 0;
-    font-size: var(--text-lg);
-    color: var(--color-muted);
-  }
-
-  .contact {
-    margin-top: var(--space-4xl);
+  /* Contact */
+  .contact::before {
+    margin-bottom: calc(var(--space-3xl) - var(--space-md));
   }
 
   .contact .body {
@@ -606,7 +608,7 @@ const jsonLd = {
       --color-mark: #c8261c;
     }
 
-    /* !important: `.part { display: block }` below ties on specificity and would print Writing and Contact */
+    /* Keep the Contact section hidden despite the display rule for .part below. */
     .no-print {
       display: none !important;
     }
@@ -641,6 +643,7 @@ const jsonLd = {
     }
 
     .contacts {
+      margin-top: 0.5rem;
       gap: 0 1.25rem;
       font-weight: 400;
     }
@@ -657,10 +660,8 @@ const jsonLd = {
       width: 28mm;
     }
 
-
-    .reach {
+    .experience-head {
       display: block;
-      margin-top: 0.5rem;
     }
 
     .part {
@@ -676,6 +677,7 @@ const jsonLd = {
     }
 
     .profile {
+      margin-top: 0.6rem;
       font-size: 10pt;
     }
 
@@ -702,7 +704,8 @@ const jsonLd = {
       margin-left: auto;
     }
 
-    .cols > .body {
+    .overview,
+    .body {
       max-width: none;
     }
 

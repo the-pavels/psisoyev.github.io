@@ -12,6 +12,7 @@ const posts = defineCollection({
     // Link preview image only, not shown on the page. Falls back to cover
     ogImage: z.string().optional(),
     tags: z.array(z.string()).default([]),
+    toc: z.boolean().optional(),
     draft: z.boolean().default(false),
   }),
 });

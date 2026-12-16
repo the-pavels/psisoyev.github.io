@@ -77,6 +77,9 @@ export default defineConfig({
   ],
   // Pages that moved or no longer exist
   redirects: {
+    '/trust-k8s-investigation': '/ai-on-call/',
+    '/i-gave-an-ai-agent-kubectl': '/ai-on-call/',
+    '/alert-detective': '/ai-on-call/',
     '/cv': '/',
     '/tags': '/blog/',
     '/page/2': '/blog/',

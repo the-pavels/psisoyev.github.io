@@ -15,7 +15,7 @@ type Props = {
 
 const {
   title,
-  description = `${person.name}, engineering leader in ${person.location}. Applied AI, real-time systems, and building products at scale.`,
+  description = `${person.name}, hands-on engineering leader in ${person.location} with 15+ years in software engineering, real-time systems and consumer products.`,
   image,
   type = 'website',
   publishedTime,
@@ -25,16 +25,12 @@ const [firstName, lastName] = person.name.split(' ');
 const fullTitle = title ? `${title}, ${person.name}` : `${person.name}, engineering leader`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image ?? portrait.src, Astro.site);
-const path = Astro.url.pathname;
+const isCV = Astro.url.pathname === '/';
+const isWriting = Astro.url.pathname.replace(/\/$/, '') === '/blog';
 
 // Latin files of the text fonts, which every page needs. Each family's first face is Latin, see fonts in astro.config.mjs
 const fontPreloads = (['--font-radio-canada-big', '--font-radio-canada'] as const).map((v) => fontData[v][0].src[0].url);
 
-const nav = [
-  { href: '/#experience', label: 'Experience' },
-  { href: '/blog/', label: 'Writing' },
-  { href: '/#contact', label: 'Contact' },
-];
 ---
 
 <!doctype html>
@@ -88,15 +84,9 @@ const nav = [
       </a>
       <nav aria-label="Main">
         <ul>
-          {
-            nav.map((item) => (
-              <li>
-                <a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>
-                  {item.label}
-                </a>
-              </li>
-            ))
-          }
+          <li><a href="/" aria-current={isCV ? 'page' : undefined}>CV</a></li>
+          <li><a href="/blog/" aria-current={isWriting ? 'page' : type === 'article' ? 'true' : undefined}>Writing</a></li>
+          <li><a href="/#contact">Contact</a></li>
         </ul>
       </nav>
     </header>
@@ -108,10 +98,10 @@ const nav = [
     <footer class="site-footer wrap cols">
       <p>© {new Date().getFullYear()} {person.name}, {person.location}</p>
       <ul>
-        <li><a href={`mailto:${person.email}`}>Email</a></li>
+        {!isCV && <li><a href={`mailto:${person.email}`}>Email</a></li>}
         <li><a href={person.links.linkedin}>LinkedIn</a></li>
         <li><a href={person.links.github}>GitHub</a></li>
-        <li><a href="/rss.xml">RSS</a></li>
+        <li>{isCV ? <a href="#main">Back to top ↑</a> : <a href="/rss.xml">RSS</a>}</li>
       </ul>
     </footer>
   </body>
@@ -194,8 +184,33 @@ const nav = [
     text-decoration: none;
   }
 
-  nav a[aria-current='page'] {
+  nav a[aria-current] {
     color: var(--color-mark-text);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  @media (max-width: 27rem) {
+    .site-header {
+      height: 3.75rem;
+    }
+
+    .wordmark {
+      display: block;
+    }
+
+    .monogram {
+      width: 2rem;
+    }
+
+    .first,
+    .last {
+      display: none;
+    }
+
+    nav ul {
+      gap: 5vw;
+    }
   }
 
   @media (min-width: 56rem) {

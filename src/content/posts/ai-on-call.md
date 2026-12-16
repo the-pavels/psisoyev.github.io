@@ -2,6 +2,7 @@
 title: "I gave an AI Agent kubectl. What could go wrong?"
 date: 2026-12-16
 description: "An AI agent found the root cause in all 180 Kubernetes investigations I ran. The things that broke my trust happened around the diagnosis."
+toc: true
 tags: [ai, agents, kubernetes, security]
 ---
 I want an AI agent to investigate Kubernetes alerts before I get to my laptop. By the time I open a terminal, I want to know where to look and have a few log lines explaining why.
@@ -18,7 +19,7 @@ In all 180 runs, the agent identified the root cause correctly. But would I trus
 
 In this blog post I will share my findings from creating an AI Kubernetes detective agent. 
 
-## What I tested: bare loop vs. full harness
+## What I tested: bare loop vs full harness
 
 An LLM can suggest looking at a pod's logs, but it cannot run `kubectl`. The program between the model and the cluster is the **agent harness**: it runs the tool loop, enforces limits and decides when to accept a finished report.
 

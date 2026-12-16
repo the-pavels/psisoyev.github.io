@@ -1,10 +1,20 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PostList from '../../components/PostList.astro';
-import { getPosts } from '../../lib/posts';
+import { getPosts, isOutdated } from '../../lib/posts';
 
 const posts = await getPosts();
-const years = [...new Set(posts.map((post) => post.data.date.getUTCFullYear()))];
+const latest = posts.filter((post) => !isOutdated(post)).slice(0, 2);
+const archive = posts.filter((post) => !latest.includes(post));
+const years = [...new Set(archive.map((post) => post.data.date.getUTCFullYear()))];
+const groups = [
+  { id: 'latest', name: 'Latest', posts: latest },
+  ...years.map((year) => ({
+    id: `y${year}`,
+    name: year,
+    posts: archive.filter((post) => post.data.date.getUTCFullYear() === year),
+  })),
+];
 ---
 
 <Base title="Writing" description="Articles on software engineering and AI, plus Scala, functional programming, ZIO, Tagless Final and event-driven systems.">
@@ -13,13 +23,13 @@ const years = [...new Set(posts.map((post) => post.data.date.getUTCFullYear()))]
   </div>
 
   {
-    years.map((year) => (
-      <section class="wrap cols year" aria-labelledby={`y${year}`}>
-        <h2 id={`y${year}`} class="figure">
-          {year}
+    groups.filter((group) => group.posts.length > 0).map((group) => (
+      <section class="wrap cols group" aria-labelledby={group.id}>
+        <h2 id={group.id} class="figure">
+          {group.name}
         </h2>
         <div class="list">
-          <PostList posts={posts.filter((post) => post.data.date.getUTCFullYear() === year)} />
+          <PostList posts={group.posts} />
         </div>
       </section>
     ))
@@ -37,16 +47,16 @@ const years = [...new Set(posts.map((post) => post.data.date.getUTCFullYear()))]
     line-height: 0.92;
   }
 
-  .year {
+  .group {
     row-gap: var(--space-lg);
     margin-top: var(--space-3xl);
   }
 
-  .year + .year {
+  .group + .group {
     margin-top: var(--space-2xl);
   }
 
-  .year h2 {
+  .group h2 {
     font-size: var(--text-section);
   }
 
@@ -55,7 +65,7 @@ const years = [...new Set(posts.map((post) => post.data.date.getUTCFullYear()))]
       grid-column: 1 / 13;
     }
 
-    .year h2 {
+    .group h2 {
       grid-column: 1 / 4;
     }
 

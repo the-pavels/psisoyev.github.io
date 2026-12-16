@@ -1,7 +1,7 @@
 export const person = {
   name: 'Pavels Sisojevs',
   title: 'Product engineering lead',
-  headline: ['Engineering Leader', 'Applied AI', 'Real-Time Systems', 'Building Products at Scale'],
+  headline: 'Hands-on engineering leader',
   location: 'Zurich, Switzerland',
   email: 'pavels.sisojevs@gmail.com',
   links: {
@@ -11,11 +11,7 @@ export const person = {
 };
 
 export const profile =
-  'Product-focused engineering leader with 15+ years of experience building consumer platforms and real-time systems. Most recently led product and engineering at a video-chat platform with millions of monthly active users, turning it into a moderated product with paid features and an internal currency. Moved the 15-person team to AI-assisted development and architected the AI moderation pipeline. Still ships code across the whole product: backend services, the WebRTC video stack, the Kubernetes infrastructure underneath, and the mobile apps.';
-
-// Replaces the profile in the TL;DR view
-export const profileShort =
-  'Product-focused engineering leader with 15+ years of experience building consumer platforms and real-time systems, most recently leading product and engineering for a video-chat platform with millions of monthly active users.';
+  'I lead product teams without stepping away from the codebase. In 15+ years of engineering, I’ve built financial platforms, real-time systems serving millions of users, and AI tools that help protect users and make engineering teams more effective.';
 
 // `key: true` marks what the TL;DR view keeps; everything else shows only in the full CV.
 // A role's scope always shows; its tech list never does in TL;DR.
@@ -38,18 +34,16 @@ export const experience: Role[] = [
     start: 'May 2020',
     end: 'Sep 2026',
     scope:
-      'Led product and engineering for a consumer video-chat platform with millions of monthly users, across backend, frontend, mobile, infrastructure, analytics, moderation, and product strategy.',
+      'Led a team of about 15 across product and engineering for a video chat platform with millions of monthly users. Set the roadmap, hired and mentored engineers, and oversaw delivery across web, mobile and infrastructure.',
     bullets: [
-      { text: 'Architected and ran the custom WebRTC infrastructure behind random video matching, handling thousands of concurrent users at peak.', key: true },
-      { text: 'Architected the AI moderation pipeline, safety features, reporting flows, and moderation tools that got the app approved on the App Store and Google Play in a sensitive user-generated-content category.', key: true },
-      { text: 'Migrated core infrastructure from managed cloud services to a self-run Kubernetes cluster on Hetzner, cutting infrastructure costs by about 80%.', key: true },
+      { text: 'Built the first paid features, internal currency and payment flows, then tested package pricing through conversion experiments.', key: true },
+      { text: 'Designed the AI moderation pipeline, reporting flows and safety tools that helped secure approval on the App Store and Google Play.', key: true },
+      { text: 'Moved core services from managed cloud infrastructure to a self-hosted Kubernetes cluster on Hetzner, cutting infrastructure costs by about 80%.', key: true },
+      { text: 'Designed and ran the WebRTC infrastructure that matched thousands of concurrent video chat users at peak.', key: true },
       { text: 'Launched and maintained the React Native mobile apps for iOS and Android.' },
       { text: 'Owned architecture, deployment, observability, and reliability decisions across the platform.' },
       { text: 'Moved the team to AI-assisted development, bringing AI coding tools and LLM-powered workflows into every stage of the development lifecycle.' },
-      { text: 'Built monetization from scratch: an internal currency, paid features, payment flows, and package pricing, tuned through conversion experiments.', key: true },
       { text: 'Ran and supported dozens of product experiments across activation, engagement, monetization, and safety.' },
-      { text: 'Led roadmap, prioritization, and delivery for a cross-functional product and engineering team of about 15.' },
-      { text: 'Hired and mentored engineers across product and engineering.' },
     ],
     tech: ['Scala', 'TypeScript', 'React', 'React Native', 'WebRTC', 'WebSockets', 'Kubernetes', 'Postgres', 'Redis', 'GitOps', 'CI/CD'],
   },

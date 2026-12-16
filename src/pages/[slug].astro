@@ -16,7 +16,8 @@ export async function getStaticPaths() {
 type Props = { post: Post; newer?: Post; older?: Post };
 
 const { post, newer, older } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const sections = post.data.toc ? headings.filter((heading) => heading.depth === 2) : [];
 const { title, description, date, cover, ogImage, tags } = post.data;
 const previewImage = ogImage ?? cover;
 
@@ -65,6 +66,16 @@ const jsonLd = {
       </p>
       {hasTldr && <PostViewToggle />}
       <ul class="tags" aria-label="Tags">{tags.map((tag) => <li>{tag}</li>)}</ul>
+      {sections.length > 0 && (
+        <nav class="contents" aria-labelledby="contents-title">
+          <h2 id="contents-title">In this article</h2>
+          <ol>
+            {sections.map(({ slug, text }) => (
+              <li><a href={`#${slug}`}>{text}</a></li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <a class="btn btn--secondary" href="/blog/">All writing</a>
     </aside>
 
@@ -141,6 +152,7 @@ const jsonLd = {
     max-width: 18em;
     font-size: var(--text-section);
     line-height: 1;
+    text-wrap: balance;
   }
 
   .meta {
@@ -178,6 +190,41 @@ const jsonLd = {
     font-weight: 500;
   }
 
+  .contents {
+    width: 100%;
+    border-top: 1px solid var(--color-rule);
+    padding-top: var(--space-lg);
+    color: var(--color-ink);
+  }
+
+  .contents h2 {
+    font-size: var(--text-base);
+    letter-spacing: -0.01em;
+  }
+
+  .contents ol {
+    margin: var(--space-sm) 0 0;
+    padding-left: 1.75rem;
+    list-style-type: decimal-leading-zero;
+  }
+
+  .contents li::marker {
+    color: var(--color-mark-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .contents a {
+    display: block;
+    padding: 0.35rem 0 0.35rem var(--space-2xs);
+    text-decoration: none;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+
+  .contents a:hover {
+    text-decoration: underline;
+  }
+
   /*
    * On narrow screens the meta sits above the post, so keep it short enough for the first lines
    * of text to show without scrolling: date and reading time on one line, the switch and tags on
@@ -207,6 +254,11 @@ const jsonLd = {
       display: none;
     }
 
+    .contents {
+      border-bottom: 1px solid var(--color-rule);
+      padding-block: var(--space-md);
+    }
+
     /* A picture that opens the post starts level with the text column */
     .prose > :global(:first-child > img:first-child) {
       margin-top: 0;
@@ -223,6 +275,12 @@ const jsonLd = {
       align-self: start;
       position: sticky;
       top: var(--space-xl);
+    }
+
+    .meta:has(.contents) {
+      padding-right: var(--space-xs);
+      max-height: calc(100dvh - 2 * var(--space-xl));
+      overflow-y: auto;
     }
 
     .body {
@@ -249,8 +307,7 @@ const jsonLd = {
     max-width: 68ch;
   }
 
-  .prose > :global(pre),
-  .prose > :global(table) {
+  .prose > :global(pre) {
     max-width: none;
   }
 
@@ -260,6 +317,7 @@ const jsonLd = {
 
   .prose :global(h2) {
     margin: var(--space-3xl) 0 var(--space-md);
+    scroll-margin-top: var(--space-xl);
     font-size: clamp(1.75rem, 2.6vw, 2.25rem);
     line-height: 1.05;
   }
@@ -384,8 +442,7 @@ const jsonLd = {
     max-width: 68ch;
   }
 
-  .prose :global(details.full > pre),
-  .prose :global(details.full > table) {
+  .prose :global(details.full > pre) {
     max-width: none;
   }
 
@@ -402,15 +459,19 @@ const jsonLd = {
   }
 
   .prose :global(table) {
-    width: 100%;
     border-collapse: collapse;
-    font-size: var(--text-sm);
+  }
+
+  /* Let wider comparisons use the spare columns while short tables fit their content. */
+  .prose :global(table:has(th:nth-child(4))) {
+    max-width: 100%;
   }
 
   .prose :global(th),
   .prose :global(td) {
-    padding: var(--space-xs) var(--space-sm);
+    padding: var(--space-xs) clamp(0.25rem, 1.6vw, var(--space-sm));
     border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-sm);
     text-align: left;
   }
 
