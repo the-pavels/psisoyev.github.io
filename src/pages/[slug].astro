@@ -418,6 +418,12 @@ const jsonLd = {
     .prose :global(pre) {
       margin-inline: calc(-1 * var(--gutter));
     }
+
+    /* Wide tables scroll sideways, the page itself clips anything past its edge */
+    .prose :global(table) {
+      display: block;
+      overflow-x: auto;
+    }
   }
 
   .pager {
