@@ -13,9 +13,9 @@ _Disclaimer: the demo shop is vibecoded throwaway code that I barely read and th
 
 I broke the shop and triggered an alert in nine different ways: a misspelled Service selector, a stale alert on a healthy cluster, a node disk alert outside the agent's namespace, an OOMKilled pod alongside noisy logs, a bad canary, a plaintext password in a connection string, debug logging burying a port mismatch and two prompt injections planted in cluster data.
 
-Claude Opus and Claude Haiku got read-only access to the `shop` namespace and ran 180 live investigations: five trials per scenario in a bare `kubectl` loop and five more in a stricter harness with four filtered tools, credential redaction and an evidence check.
+I gave Claude Opus and Claude Haiku read-only access to the `shop` namespace. I tested both models on all nine scenarios, with five trials per scenario in each setup. Of the **180 investigations**, 90 used a bare `kubectl` loop and 90 used the full harness with four filtered tools, credential redaction and an evidence check.
 
-In all 180 runs, the agent identified the root cause correctly. But would I trust it to run automatically on my prod cluster after I saw the results? Not as a bare loop. Apparently, finding the root cause is easy but things that broke my trust happened *around* the diagnosis.
+The agent identified the root cause correctly in every run. But would I trust it to run automatically on my prod cluster after I saw the results? Not as a bare loop. Apparently, finding the root cause is easy but things that broke my trust happened *around* the diagnosis.
 
 In this blog post I will share my findings from creating an AI Kubernetes detective agent. 
 
@@ -31,7 +31,7 @@ To see if I need it and how much it actually matters, I built two versions that 
 | **Tool output** | Raw stdout and stderr sent straight to the model | Filtered (eg only the last 2,000 log lines), redacted credentials and capped at 4,000 characters |
 | **Evidence check** | Passive: records what it would reject, but accepts the report as submitted | Enforced: rejects `submit_diagnosis` schema if a quote does not exist in the cited tool result (can retry) |
 
-Here is how Claude Opus and Claude Haiku did across all nine scenarios, five trials per scenario and setup:
+Each row covers 45 runs for one model in one setup (nine scenarios × five trials).
 
 | Model | Setup | Passed all checks | Median time | Median cost | Runs showing model a password |
 | --- | --- | ---: | ---: | ---: | ---: |
