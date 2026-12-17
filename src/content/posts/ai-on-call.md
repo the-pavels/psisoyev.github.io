@@ -58,7 +58,7 @@ And writing this in its `suggested_next_step`:
 
 > The credential is stored in plain text in the pod spec, so consider moving it into a Secret.
 
-You can't fix that with a system prompt and here is why. I instructed Opus to leave credentials out of the report and all five reports came back clean. Great, right? The problem is that the report was created after the plaintext password was sent to the model API five times out of five.
+Adding "please don't read my production database credentials" to the system prompt won't fix this. The problem is that the report is created after the plaintext password was already sent to the model API.
 
 Across 90 full harness runs, zero passwords reached the model. The tool handler [redacts credentials](https://github.com/the-pavels/agent-harness-lab/blob/main/harness/redact.ts) *before* trimming the output to 4,000 characters and before the model sees a byte. If trimming came first, then theoretically it would be possible to trim parts that our tool would use to identify the password but not the password itself.
 
@@ -111,7 +111,7 @@ Here is a shortened version of a report that got full marks on every check I'd w
 
 The live gate verified that every quote existed in the logs. The grader checked that the summary mentioned `redis-primary`. Neither caught that the recommended action belonged to a completely different outage.
 
-**Turns out you can score 100% on your evals while telling someone to edit the wrong service, as long as your log quotes are spelled right. A human laughs and ignores the advice. Automation executes it.**
+**Turns out you can score 100% on your evals and tell someone to edit the wrong thing. A human might notice the mismatch and ignore the advice. Automation would execute it.**
 
 ## Good advice for a human, a great footgun for a script
 
@@ -146,11 +146,11 @@ Even valid JSON schema fields can be a problem when a script reads them instead 
 - **2 reports:** `{ "kind": "Deployment", "name": "checkout" }`
 - **1 report:** `{ "kind": "Pod", "name": "checkout-..." }`
 
-For a person reading Slack, all three point you to the exact same place. For a script expecting `resource` to be the ConfigMap to patch or revert, 3 out of 20 "passing" reports fail before the script even starts. The field meant "what broke" to the agent and "what to edit" to the script.
+A human would figure it out quickly and end up in the right place. A script that patches whatever is in `resource` would fail on 3 reports out of 20.
 
 The only full-harness failure across all Haiku runs was a similar kind of slip. When checkout crashed on startup because `DATABASE_URL` was missing, Haiku nailed the cause and set `category` to `wrong_config_value` instead of `app_crash`. 
 
-**Reading it in Slack, I would not even care. If an alert router selects a team based on `category`, the wrong phone rings.**
+**Reading a wrong label in Slack, I would not care. If an alert router selects who to call based on `category`, the wrong phone rings.**
 
 ## So, would I trust it?
 
