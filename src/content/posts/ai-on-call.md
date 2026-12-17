@@ -2,9 +2,12 @@
 title: "I gave an AI Agent kubectl. What could go wrong?"
 date: 2026-12-16
 description: "An AI agent found the root cause in all 180 Kubernetes investigations I ran. The things that broke my trust happened around the diagnosis."
+ogImage: /assets/img/ai-on-call/detective.jpg
 toc: true
 tags: [ai, agents, kubernetes, security]
 ---
+![A robot detective in a trench coat and deerstalker hat inspecting a broken Kubernetes robot inside a chalk outline next to a yellow 137 evidence marker in a server room](../../../public/assets/img/ai-on-call/detective.jpg)
+
 I want an AI agent to investigate Kubernetes alerts before I get to my laptop. By the time I open a terminal, I want to know where to look and have a few log lines explaining why.
 
 To test it, I have created a small online shop app on a local Kubernetes cluster. Its most loyal customer is a [`while (true)` loop](https://github.com/the-pavels/agent-harness-lab/blob/d1ccea0/service/app/app.ts#L274-L294). Every couple of seconds it visits the home page. Every fifth visit it adds something to the cart and tries to pay with imaginary money.
