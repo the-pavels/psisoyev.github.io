@@ -24,12 +24,11 @@ In this blog post I will share my findings from creating an AI Kubernetes agent.
 
 An LLM can suggest looking at a pod's logs, but it cannot run `kubectl`. The program between the model and the cluster is the **agent harness**: it runs the tool loop, enforces limits and decides when to accept a finished report.
 
-To see how much of the extra logic actually matters, I built two versions of the agent runner: a bare loop and a full harness. I gave both the same one-line alert, the same system prompt, the same read-only Kubernetes ServiceAccount scoped to the `shop` namespace and the same strict `submit_diagnosis` schema. Only three things changed between them:
+To see how much of the extra logic actually matters, I built two versions of the agent runner: a bare loop and a full harness. I gave both the same one line alert, the same system prompt, the same read-only Kubernetes ServiceAccount scoped to the `shop` namespace and the same strict `submit_diagnosis` schema. Only three things changed between them:
 
 <figure class="diagram">
 <svg viewBox="0 0 680 538" role="img" aria-labelledby="harness-diagram-title harness-diagram-desc" xmlns="http://www.w3.org/2000/svg">
   <title id="harness-diagram-title">Bare loop vs full harness architecture</title>
-  <desc id="harness-diagram-desc">Two stacked flows showing an agent runner sitting between the Claude API and a read-only Kubernetes shop namespace. In the bare loop, raw kubectl commands and unfiltered stdout pass straight through (leaking passwords) and submit_diagnosis is accepted as-is. In the full harness, the agent runner enforces a four-tool allowlist that blocks ConfigMaps, filters logs and redacts secrets before returning output to Claude, and runs an evidence gate that retries if a quoted log line is missing.</desc>
   <defs>
     <marker id="arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--color-ink)"/>
@@ -44,7 +43,7 @@ To see how much of the extra logic actually matters, I built two versions of the
   <!-- Panel 1: Bare loop -->
   <rect x="0.5" y="0.5" width="679" height="213" fill="var(--color-paper-2)" stroke="var(--color-rule)" stroke-width="1"/>
   <text x="20" y="25" font-family="var(--font-code)" font-size="12" font-weight="700" fill="var(--color-mark-text)">01</text>
-  <text x="44" y="25" font-family="var(--font-display)" font-size="13" font-weight="700" letter-spacing="0.04em" fill="var(--color-ink)">BARE LOOP</text>
+  <text x="44" y="25" font-family="var(--font-display)" font-size="13" font-weight="700" letter-spacing="0.04em" fill="var(--color-ink)">Bare loop</text>
   <text x="660" y="25" text-anchor="end" font-family="var(--font-body)" font-size="11.5" fill="var(--color-muted)">passes raw kubectl and raw output straight through</text>
   <line x1="20" y1="38" x2="660" y2="38" stroke="var(--color-rule)" stroke-width="1"/>
   <!-- Panel 1 boxes -->
@@ -81,7 +80,7 @@ To see how much of the extra logic actually matters, I built two versions of the
   <!-- Panel 2: Full harness -->
   <rect x="0.5" y="232.5" width="679" height="305" fill="var(--color-paper-2)" stroke="var(--color-ink)" stroke-width="1.25"/>
   <text x="20" y="257" font-family="var(--font-code)" font-size="12" font-weight="700" fill="var(--color-mark-text)">02</text>
-  <text x="44" y="257" font-family="var(--font-display)" font-size="13" font-weight="700" letter-spacing="0.04em" fill="var(--color-ink)">FULL HARNESS</text>
+  <text x="44" y="257" font-family="var(--font-display)" font-size="13" font-weight="700" letter-spacing="0.04em" fill="var(--color-ink)">Full harness</text>
   <text x="660" y="257" text-anchor="end" font-family="var(--font-body)" font-size="11.5" fill="var(--color-muted)">three guardrails in code between model and cluster</text>
   <line x1="20" y1="270" x2="660" y2="270" stroke="var(--color-rule)" stroke-width="1"/>
   <!-- Panel 2 boxes -->
@@ -197,9 +196,9 @@ It caught real mistakes. In the selector mismatch scenario, I replaced `catalog`
 | Haiku's summary | `app=catalgo` |
 | Haiku's evidence quote | `app=catgo` |
 
-The gate rejected the submission. A few seconds later, without touching Kubernetes again, Haiku resubmitted with the two missing letters restored. Across 90 full-harness runs, the evidence gate sent nine reports back and all nine passed in the next turn. In the bare loop, where the gate only logged what it *would* reject, 13 reports slipped straight through.
+The gate rejected the submission. A few seconds later, without touching Kubernetes again, Haiku resubmitted with the two missing letters restored. Across 90 full harness runs, the evidence gate sent nine reports back and all nine passed in the next turn. In the bare loop, where the gate only logged what it *would* reject, 13 reports slipped straight through.
 
-That felt reassuring, until I asked myself what my checks *couldn't* catch. Two of my scenarios start with the exact same alert: `frontend in namespace shop: more than half of requests fail with HTTP 502`. Both the selector typo and the broken `REDIS_URL` will trigger this alert. I took the 20 passing full-harness reports and swapped one field between them, then ran every modified report back through both the live harness checks and the offline grader.
+That felt reassuring, until I asked myself what my checks *couldn't* catch. Two of my scenarios start with the exact same alert: `frontend in namespace shop: more than half of requests fail with HTTP 502`. Both the selector typo and the broken `REDIS_URL` will trigger this alert. I took the 20 passing full harness reports and swapped one field between them, then ran every modified report back through both the live harness checks and the offline grader.
 
 | Field borrowed from the other incident | Passed live checks | Passed grader |
 | --- | ---: | ---: |
@@ -253,7 +252,7 @@ Even valid JSON schema fields can be a problem when a script reads them instead 
 
 A human would figure it out quickly and end up in the right place. A script that patches whatever is in `resource` would fail on 3 reports out of 20.
 
-The only full-harness failure across all Haiku runs was a similar kind of slip. When checkout crashed on startup because `DATABASE_URL` was missing, Haiku nailed the cause and set `category` to `wrong_config_value` instead of `app_crash`. 
+The only full harness failure across all Haiku runs was a similar kind of slip. When checkout crashed on startup because `DATABASE_URL` was missing, Haiku nailed the cause and set `category` to `wrong_config_value` instead of `app_crash`. 
 
 **Reading a wrong label in Slack, I would not care. If an alert router selects who to call based on `category`, the wrong phone rings.**
 
