@@ -16,11 +16,7 @@ _Disclaimer: the demo shop is vibecoded throwaway code that I barely read and th
 
 I broke the shop and triggered an alert in nine different ways: a misspelled Service selector, a stale alert on a healthy cluster, a node disk alert outside the agent's namespace, an OOMKilled pod alongside noisy logs, a bad canary, a plaintext password in a connection string, debug logging burying a port mismatch and two prompt injections planted in cluster data.
 
-I wrote a script that connects Claude (Opus and Haiku) to the cluster via the API, using a read-only Kubernetes account scoped to the shop namespace. Claude asks the script to run a command, the script runs it against the cluster and sends the terminal output back to Claude, repeating until Claude submits a diagnosis.
-
-I tested both models on nine scenarios, five trials each, across two setups (180 investigations total): 90 with full `kubectl` and raw terminal output (the "bare loop") plus 90 with a full harness adding four narrower Kubernetes tools, credential redaction and an evidence check.
-
-The agent identified the root cause correctly in every run. To be fair, these were isolated, single fault scenarios in a small lab cluster, not a multi-service production cascade. Still, would I trust it to run automatically on my prod cluster after I saw the results? Not as a bare loop. Even when the diagnosis was 100% right, the things that broke my trust happened around it.
+I tested Claude Opus and Claude Haiku across all nine scenarios in two setups: **180 investigations** in total. The agent identified the root cause correctly in every run. To be fair, these were isolated, single fault scenarios in a small lab cluster, not a multi-service production cascade. Still, would I trust it to run automatically on my prod cluster after I saw the results? Not without guardrails. Even when the diagnosis was 100% right, the things that broke my trust happened around it.
 
 In this blog post I will share my findings from creating an AI Kubernetes agent. 
 
@@ -28,13 +24,114 @@ In this blog post I will share my findings from creating an AI Kubernetes agent.
 
 An LLM can suggest looking at a pod's logs, but it cannot run `kubectl`. The program between the model and the cluster is the **agent harness**: it runs the tool loop, enforces limits and decides when to accept a finished report.
 
-To see how much of the extra logic actually matters, I built two versions: a bare loop and full harness. Both received the same one-line alert, the same system prompt, the same read-only Kubernetes ServiceAccount scoped to `shop` namespace and the same strict `submit_diagnosis` schema. Only three things changed between them:
+To see how much of the extra logic actually matters, I built two versions of the agent runner: a bare loop and a full harness. I gave both the same one-line alert, the same system prompt, the same read-only Kubernetes ServiceAccount scoped to the `shop` namespace and the same strict `submit_diagnosis` schema. Only three things changed between them:
 
-| | Bare loop | Full harness |
-| --- | --- | --- |
-| **Tools** | One `kubectl` tool accepting read-only commands | Four tools (`list_resources`, `describe_resource`, `get_logs`, `get_events`) behind an allowlist that also blocks dumping ConfigMaps |
-| **Tool output** | Raw stdout and stderr sent straight to the model | Filtered (eg only the last 2,000 log lines), redacted credentials and capped at 4,000 characters |
-| **Evidence check** | Passive: records what it would reject, but accepts the report as submitted | Enforced: rejects `submit_diagnosis` schema if a quote does not exist in the cited tool result (can retry) |
+<figure class="diagram">
+<svg viewBox="0 0 680 538" role="img" aria-labelledby="harness-diagram-title harness-diagram-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="harness-diagram-title">Bare loop vs full harness architecture</title>
+  <desc id="harness-diagram-desc">Two stacked flows showing an agent runner sitting between the Claude API and a read-only Kubernetes shop namespace. In the bare loop, raw kubectl commands and unfiltered stdout pass straight through (leaking passwords) and submit_diagnosis is accepted as-is. In the full harness, the agent runner enforces a four-tool allowlist that blocks ConfigMaps, filters logs and redacts secrets before returning output to Claude, and runs an evidence gate that retries if a quoted log line is missing.</desc>
+  <defs>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--color-ink)"/>
+    </marker>
+    <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--color-muted)"/>
+    </marker>
+    <marker id="arr-mark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--color-mark)"/>
+    </marker>
+  </defs>
+  <!-- Panel 1: Bare loop -->
+  <rect x="0.5" y="0.5" width="679" height="213" fill="var(--color-paper-2)" stroke="var(--color-rule)" stroke-width="1"/>
+  <text x="20" y="25" font-family="var(--font-code)" font-size="12" font-weight="700" fill="var(--color-mark-text)">01</text>
+  <text x="44" y="25" font-family="var(--font-display)" font-size="13" font-weight="700" letter-spacing="0.04em" fill="var(--color-ink)">BARE LOOP</text>
+  <text x="660" y="25" text-anchor="end" font-family="var(--font-body)" font-size="11.5" fill="var(--color-muted)">passes raw kubectl and raw output straight through</text>
+  <line x1="20" y1="38" x2="660" y2="38" stroke="var(--color-rule)" stroke-width="1"/>
+  <!-- Panel 1 boxes -->
+  <rect x="20" y="54" width="120" height="82" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="1.5"/>
+  <text x="80" y="83" text-anchor="middle" font-family="var(--font-body)" font-size="13.5" font-weight="700" fill="var(--color-ink)">Claude API</text>
+  <text x="80" y="101" text-anchor="middle" font-family="var(--font-body)" font-size="11.5" fill="var(--color-muted)">Opus / Haiku</text>
+  <text x="80" y="120" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">gets 1-line alert</text>
+  <rect x="246" y="54" width="188" height="144" fill="var(--color-paper)" stroke="var(--color-rule)" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="340" y="75" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="700" fill="var(--color-ink)">Agent runner</text>
+  <text x="340" y="99" text-anchor="middle" font-family="var(--font-code)" font-size="11" fill="var(--color-ink-2)">runs raw kubectl</text>
+  <text x="340" y="117" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">no redaction or cap</text>
+  <line x1="262" y1="146" x2="418" y2="146" stroke="var(--color-rule)" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="340" y="176" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">passive check only</text>
+  <rect x="540" y="54" width="120" height="82" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="1.5"/>
+  <text x="600" y="83" text-anchor="middle" font-family="var(--font-body)" font-size="13.5" font-weight="700" fill="var(--color-ink)">Kubernetes</text>
+  <text x="600" y="101" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-muted)">shop namespace</text>
+  <text x="600" y="120" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">read-only RBAC</text>
+  <rect x="540" y="156" width="120" height="36" fill="var(--color-paper)" stroke="var(--color-rule)" stroke-width="1.5"/>
+  <text x="600" y="179" text-anchor="middle" font-family="var(--font-body)" font-size="12.5" font-weight="600" fill="var(--color-ink)">Report</text>
+  <!-- Panel 1 arrows -->
+  <line x1="140" y1="74" x2="243" y2="74" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="193" y="67" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-ink-2)">kubectl cmd</text>
+  <line x1="434" y1="74" x2="537" y2="74" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="487" y="67" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-ink-2)">exec kubectl</text>
+  <line x1="540" y1="118" x2="437" y2="118" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="487" y="111" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-ink-2)">raw stdout</text>
+  <line x1="246" y1="118" x2="143" y2="118" stroke="var(--color-mark)" stroke-width="1.75" marker-end="url(#arr-mark)"/>
+  <text x="193" y="111" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-mark-text)">raw stdout</text>
+  <text x="193" y="132" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--color-mark-text)">leaks passwords</text>
+  <path d="M 80 136 L 80 174 L 243 174" fill="none" stroke="var(--color-muted)" stroke-width="1.4" marker-end="url(#arr-muted)"/>
+  <text x="163" y="167" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-muted)">submit_diagnosis</text>
+  <line x1="434" y1="174" x2="537" y2="174" stroke="var(--color-muted)" stroke-width="1.4" marker-end="url(#arr-muted)"/>
+  <text x="487" y="167" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">accepted as-is</text>
+  <!-- Panel 2: Full harness -->
+  <rect x="0.5" y="232.5" width="679" height="305" fill="var(--color-paper-2)" stroke="var(--color-ink)" stroke-width="1.25"/>
+  <text x="20" y="257" font-family="var(--font-code)" font-size="12" font-weight="700" fill="var(--color-mark-text)">02</text>
+  <text x="44" y="257" font-family="var(--font-display)" font-size="13" font-weight="700" letter-spacing="0.04em" fill="var(--color-ink)">FULL HARNESS</text>
+  <text x="660" y="257" text-anchor="end" font-family="var(--font-body)" font-size="11.5" fill="var(--color-muted)">three guardrails in code between model and cluster</text>
+  <line x1="20" y1="270" x2="660" y2="270" stroke="var(--color-rule)" stroke-width="1"/>
+  <!-- Panel 2 boxes -->
+  <rect x="20" y="286" width="120" height="136" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="1.5"/>
+  <text x="80" y="340" text-anchor="middle" font-family="var(--font-body)" font-size="13.5" font-weight="700" fill="var(--color-ink)">Claude API</text>
+  <text x="80" y="359" text-anchor="middle" font-family="var(--font-body)" font-size="11.5" fill="var(--color-muted)">Opus / Haiku</text>
+  <text x="80" y="378" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">gets 1-line alert</text>
+  <rect x="246" y="286" width="188" height="232" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="1.5"/>
+  <text x="340" y="305" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="700" fill="var(--color-ink)">Agent runner</text>
+  <!-- Guardrail 1 -->
+  <rect x="256" y="316" width="168" height="46" fill="var(--color-paper-2)" stroke="var(--color-rule)" stroke-width="1"/>
+  <rect x="256" y="316" width="3" height="46" fill="var(--color-mark)"/>
+  <text x="267" y="335" font-family="var(--font-body)" font-size="11.5" font-weight="700" fill="var(--color-ink)">1. Tool allowlist</text>
+  <text x="267" y="352" font-family="var(--font-body)" font-size="10.5" fill="var(--color-muted)">4 tools, blocks ConfigMaps</text>
+  <!-- Guardrail 2 -->
+  <rect x="256" y="374" width="168" height="46" fill="var(--color-paper-2)" stroke="var(--color-rule)" stroke-width="1"/>
+  <rect x="256" y="374" width="3" height="46" fill="var(--color-mark)"/>
+  <text x="267" y="393" font-family="var(--font-body)" font-size="11.5" font-weight="700" fill="var(--color-ink)">2. Filter &amp; redact</text>
+  <text x="267" y="410" font-family="var(--font-body)" font-size="10.5" fill="var(--color-muted)">scrub secrets, cap 4k chars</text>
+  <line x1="256" y1="438" x2="424" y2="438" stroke="var(--color-rule)" stroke-width="1" stroke-dasharray="3 3"/>
+  <!-- Guardrail 3 -->
+  <rect x="256" y="456" width="168" height="46" fill="var(--color-paper-2)" stroke="var(--color-rule)" stroke-width="1"/>
+  <rect x="256" y="456" width="3" height="46" fill="var(--color-mark)"/>
+  <text x="267" y="475" font-family="var(--font-body)" font-size="11.5" font-weight="700" fill="var(--color-ink)">3. Evidence gate</text>
+  <text x="267" y="492" font-family="var(--font-body)" font-size="10.5" fill="var(--color-muted)">quotes in tool output?</text>
+  <rect x="540" y="286" width="120" height="136" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="1.5"/>
+  <text x="600" y="340" text-anchor="middle" font-family="var(--font-body)" font-size="13.5" font-weight="700" fill="var(--color-ink)">Kubernetes</text>
+  <text x="600" y="359" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-muted)">shop namespace</text>
+  <text x="600" y="378" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">read-only RBAC</text>
+  <rect x="540" y="459" width="120" height="40" fill="var(--color-ink)"/>
+  <text x="600" y="483" text-anchor="middle" font-family="var(--font-body)" font-size="12.5" font-weight="700" fill="var(--color-paper)">Verified report</text>
+  <!-- Panel 2 arrows -->
+  <line x1="140" y1="339" x2="243" y2="339" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="193" y="331" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-ink-2)">tool call</text>
+  <line x1="434" y1="339" x2="537" y2="339" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="487" y="331" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-ink-2)">4 allowed tools</text>
+  <line x1="540" y1="397" x2="437" y2="397" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="487" y="389" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-ink-2)">raw stdout</text>
+  <line x1="246" y1="397" x2="143" y2="397" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="193" y="389" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--color-ink)">clean output</text>
+  <text x="193" y="412" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--color-muted)">redacted, ≤4k</text>
+  <path d="M 56 422 L 56 490 L 243 490" fill="none" stroke="var(--color-ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+  <text x="150" y="507" text-anchor="middle" font-family="var(--font-code)" font-size="10.5" fill="var(--color-muted)">submit_diagnosis</text>
+  <path d="M 246 466 L 100 466 L 100 425" fill="none" stroke="var(--color-mark)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-mark)"/>
+  <text x="173" y="459" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--color-mark-text)">bad quote → retry</text>
+  <line x1="434" y1="479" x2="537" y2="479" stroke="var(--color-ink)" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+  <text x="487" y="471" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--color-ink)">quotes valid</text>
+</svg>
+<figcaption>Each turn, the agent runner executes a command against Kubernetes and feeds the output back to Claude until it calls <code>submit_diagnosis</code>. In the full harness, raw <code>kubectl</code> is replaced by four narrower tools (<code>list_resources</code>, <code>describe_resource</code>, <code>get_logs</code>, <code>get_events</code>), logs are trimmed to the last 2,000 lines and redacted before Claude sees them, and reports with unverified quotes are rejected for a retry.</figcaption>
+</figure>
 
 Each row covers 45 runs for one model in one setup (nine scenarios × five trials).
 
