@@ -165,7 +165,7 @@ Smarter models make agent scaffolding less important: the bare loop found the ri
 3. **Quote verification** against real tool outputs, so you get checkable evidence instead of plausible prose.
 4. **An explicit `inconclusive` exit**, so the agent stops when the fault sits outside what it can see.
 
-If I were running this in prod, I'd also put a concurrency cap and a kill switch in front of it. An alert storm shouldn't flood Slack or DDoS the Kubernetes API server. With those pieces in place, the worst case is a noisy brief I double-check in ten seconds.
+If I were running this in prod, I'd also put a concurrency cap and a kill switch in front of it. An alert storm shouldn't flood Slack or DDoS the Kubernetes API server. With those guardrails in place, a failed run is just an unhelpful Slack message I can verify or ignore in ten seconds.
 
 **To ring my colleagues blindly or auto fix production from the same report? No.** Finding the root cause isn't enough when the report is consumed by some code. Before wiring this into automation, test the exact fields your script consumes, check what happens when the advice is wrong while the quotes are right and strictly limit what the script can touch. Also, keep the agent read-only and keep a human at the end of the loop.
 
