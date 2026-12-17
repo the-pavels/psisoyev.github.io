@@ -18,7 +18,7 @@ I broke the shop and triggered an alert in nine different ways: a misspelled Ser
 
 I wrote a script that connects Claude (Opus and Haiku) to the cluster via the API, using a read-only Kubernetes account scoped to the shop namespace. Claude asks the script to run a command, the script runs it against the cluster and sends the terminal output back to Claude, repeating until Claude submits a diagnosis.
 
-I tested both models on nine scenarios, five trials each, across two setups (180 investigations total): 90 with full `kubectl` and raw terminal output (the "bare loop") and 90 with a full harness adding four narrower Kubernetes tools, credential redaction and an evidence check.
+I tested both models on nine scenarios, five trials each, across two setups (180 investigations total): 90 with full `kubectl` and raw terminal output (the "bare loop") plus 90 with a full harness adding four narrower Kubernetes tools, credential redaction and an evidence check.
 
 The agent identified the root cause correctly in every run. To be fair, these were isolated, single fault scenarios in a small lab cluster, not a multi-service production cascade. Still, would I trust it to run automatically on my prod cluster after I saw the results? Not as a bare loop. Even when the diagnosis was 100% right, the things that broke my trust happened around it.
 
