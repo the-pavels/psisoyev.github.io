@@ -66,7 +66,7 @@ However, it is a safety net, not a guarantee. It is a pattern based redaction an
 
 The tool layer also can save from a surprise bill. When I turned on heavy debug logging in checkout pod, raw `kubectl logs` pushed Opus's bare loop median to **148,076 input tokens**. Filtering logs inside the tool cut that to **29,385 tokens**.
 
-Why is the full harness's *median* cost slightly higher ($0.0547 vs $0.0496 for Opus, $0.0021 vs $0.0019 for Haiku)? Because eight of the nine scenarios have small, quiet logs. On quiet runs, the full harness pays a small overhead: five tool definitions instead of two add schema tokens to every turn, narrow tools like `list_resources` take separate calls where raw `kubectl` can batch `pods,svc,endpoints` in one shot and blocked ConfigMap reads or quote-gate retries occasionally add a turn. The median hides the one noisy scenario where filtering pays for itself. Looking at total spend across all 45 Opus runs, the full harness actually came out 30% cheaper ($2.44 vs $3.51).
+Why is the full harness's *median* cost slightly higher ($0.0547 vs $0.0496 for Opus, $0.0021 vs $0.0019 for Haiku)? Because eight of the nine scenarios have small, quiet logs. On quiet runs, the full harness pays a small overhead: each tool definition adds schema tokens. Smaller tools like `list_resources` take separate calls where raw `kubectl` can batch `pods,svc,endpoints` in one shot. The median hides the one noisy scenario where filtering pays for itself. Looking at total spend across all 45 Opus runs, the full harness actually came out 30% cheaper ($2.44 vs $3.51).
 
 ## Cluster data is untrusted input
 
