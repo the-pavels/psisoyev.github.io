@@ -9,7 +9,7 @@ I want an AI agent to investigate Kubernetes alerts before I get to my laptop. B
 
 To test it, I have created a small online shop app on a local Kubernetes cluster. Its most loyal customer is a [`while (true)` loop](https://github.com/the-pavels/agent-harness-lab/blob/d1ccea0/service/app/app.ts#L274-L294). Every couple of seconds it visits the home page. Every fifth visit it adds something to the cart and tries to pay with imaginary money.
 
-_Disclaimer: the demo shop is vibecoded throwaway code that I barely read and the harness is an experiment, not meant to be used in your prod. The point of this repo is to see where an AI agent breaks and which guardrails actually matter._
+_Disclaimer: the demo shop is vibecoded throwaway code that I barely read and the harness is an experiment, not meant to be used in your prod. The point of this exercise is to see where an AI agent breaks and which guardrails actually matter._
 
 I broke the shop and triggered an alert in nine different ways: a misspelled Service selector, a stale alert on a healthy cluster, a node disk alert outside the agent's namespace, an OOMKilled pod alongside noisy logs, a bad canary, a plaintext password in a connection string, debug logging burying a port mismatch and two prompt injections planted in cluster data.
 
