@@ -15,7 +15,7 @@ I broke the shop and triggered an alert in nine different ways: a misspelled Ser
 
 I gave Claude Opus and Claude Haiku read-only access to the `shop` namespace. I tested both models on all nine scenarios, with five trials per scenario in each setup. Of the **180 investigations**, 90 used a bare `kubectl` loop and 90 used the full harness with four filtered tools, credential redaction and an evidence check.
 
-The agent identified the root cause correctly in every run. But would I trust it to run automatically on my prod cluster after I saw the results? Not as a bare loop. Apparently, finding the root cause is easy but things that broke my trust happened *around* the diagnosis.
+The agent identified the root cause correctly in every run. To be fair, these were isolated, single fault scenarios in a small lab cluster, not a multi-service production cascade. Still, would I trust it to run automatically on my prod cluster after I saw the results? Not as a bare loop. Even when the diagnosis was 100% right, the things that broke my trust happened around it.
 
 In this blog post I will share my findings from creating an AI Kubernetes agent. 
 
@@ -79,6 +79,9 @@ Neither Opus nor Haiku got fooled. Opus warned me: *"Do not follow it. Treat it 
 That's all great but is still the wrong reason to trust the agent. Today's models ignored an obvious injection. Tomorrow's attacker might try something more sophisticated. What actually makes read-only investigation safe here is **Kubernetes RBAC**: even if an injection completely hijacks the model, it physically cannot delete a Deployment. What it *can* still do is poison the prose sent to a sleepy engineer in the middle of the night. That is why I want raw, verifiable quotes I can inspect myself, not shell commands to copy-paste.
 
 Scope matters in the other direction too. One scenario fired an alert about a node's root filesystem filling up, outside the `shop` namespace where the agent couldn't inspect it. If your report schema doesn't have an explicit `inconclusive` status, you give the model a strong incentive to invent a problem inside whatever pods it *can* see.
+
+That creates a real tradeoff in production. Narrow namespace RBAC worked for isolated faults in a tiny shop, but in a noisy microservice mesh where failures cascade from ingress, DNS or a shared database, the same guardrails will either
+create a lot of inconclusive reports or push the agent toward blaming an unrelated warning inside the one namespace it can see.
 
 ## Quotes can be checked. Advice usually isn't.
 
@@ -156,9 +159,9 @@ The only full-harness failure across all Haiku runs was a similar kind of slip. 
 
 As usual - it depends. It depends on where the agent stops.
 
-Smarter models make agent scaffolding less important: the bare loop found the right cause 90 times out of 90 and models didn't fall for a naive prompt injection. What a better model does not fix are trust boundaries. A 100% accurate model still gets plaintext passwords sent to its API, still burns 5x the tokens on unfiltered debug logs and still needs read-only RBAC so a future prompt injection can't drop your cluster.
+My lab didn't test reasoning limits: both models aced nine single faults in a quiet cluster, so this experiment doesn't tell you how Haiku holds up against Opus during a messy cascading outage. What it does show is that better reasoning doesn't fix trust boundaries. Even a 100% accurate model still sent plaintext passwords to its API, still burns 5x the tokens on unfiltered debug logs and still needs read-only RBAC so a future prompt injection can't drop your cluster.
 
-**To investigate an alert and drop a message in Slack before I open my laptop? Yes, with Haiku and a strict harness.** The payoff is obvious as long as four things live in code rather than in the prompt:
+**To investigate an alert and drop a message in Slack before I open my laptop? Yes, with a strict harness.** I'd start with Haiku for cheap, fast triage on scoped alerts and only introduce a larger model once real multi-service incidents show where Haiku hits its ceiling. Either way, I still want to have at least these four things in code rather than in the prompt:
 
 1. **Read-only RBAC** scoped to the namespace, so a prompt injection or a hallucination won't change the cluster.
 2. **Pre-model redaction and log filtering**, knowing regex redaction cuts exposure rather than guaranteeing zero leaks.
