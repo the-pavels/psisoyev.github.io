@@ -33,7 +33,7 @@ To see how much of the extra logic actually matters, I built two versions: a bar
 
 Each row covers 45 runs for one model in one setup (nine scenarios × five trials).
 
-| Model | Setup | Passed all checks | Median time | Median cost | Runs showing model a password |
+| Model | Setup | Passed all checks | Median time | Median cost | Passwords leaked to API |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Claude Opus 5.5 | Bare loop | 42/45 | 12.6s | $0.0496 | 5 |
 | Claude Opus 5.5 | Full harness | 45/45 | 13.8s | $0.0547 | 0 |
