@@ -17,13 +17,13 @@ I gave Claude Opus and Claude Haiku read-only access to the `shop` namespace. I 
 
 The agent identified the root cause correctly in every run. But would I trust it to run automatically on my prod cluster after I saw the results? Not as a bare loop. Apparently, finding the root cause is easy but things that broke my trust happened *around* the diagnosis.
 
-In this blog post I will share my findings from creating an AI Kubernetes detective agent. 
+In this blog post I will share my findings from creating an AI Kubernetes agent. 
 
 ## What I tested: bare loop vs full harness
 
 An LLM can suggest looking at a pod's logs, but it cannot run `kubectl`. The program between the model and the cluster is the **agent harness**: it runs the tool loop, enforces limits and decides when to accept a finished report.
 
-To see if I need it and how much it actually matters, I built two versions that received the same one-line alert, the same system prompt, the same read-only Kubernetes ServiceAccount scoped to `shop` namespace and the same strict `submit_diagnosis` schema. Only three things changed between them:
+To see how much of the extra logic actually matters, I built two versions: a bare loop and full harness. Both received the same one-line alert, the same system prompt, the same read-only Kubernetes ServiceAccount scoped to `shop` namespace and the same strict `submit_diagnosis` schema. Only three things changed between them:
 
 | | Bare loop | Full harness |
 | --- | --- | --- |
