@@ -299,16 +299,16 @@ const jsonLd = {
   }
 
   .prose {
+    max-width: 68ch;
     font-size: var(--text-base);
     line-height: 1.65;
   }
 
-  .prose > :global(*) {
-    max-width: 68ch;
-  }
-
-  .prose > :global(pre) {
-    max-width: none;
+  .prose :global(pre[data-language='json']),
+  .prose :global(pre[data-language='text']) {
+    padding: var(--space-md);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .prose > :global(*:first-child) {
@@ -368,6 +368,11 @@ const jsonLd = {
     padding-left: var(--space-lg);
     border-left: 3px solid var(--color-mark);
     color: var(--color-muted);
+  }
+
+  .prose :global(blockquote p) {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   .prose :global(:not(pre) > code) {
@@ -433,19 +438,6 @@ const jsonLd = {
     display: none;
   }
 
-  /* The section wrapper passes the text measure on to its children */
-  .prose > :global(details.full) {
-    max-width: none;
-  }
-
-  .prose :global(details.full > *) {
-    max-width: 68ch;
-  }
-
-  .prose :global(details.full > pre) {
-    max-width: none;
-  }
-
   .prose :global(details:not(.full) img) {
     width: auto;
     max-height: 32rem;
@@ -492,12 +484,6 @@ const jsonLd = {
 
   .prose :global(table:has(th:nth-child(4)) td) {
     white-space: nowrap;
-  }
-
-  @media (max-width: 55.99rem) {
-    .prose :global(pre) {
-      margin-inline: calc(-1 * var(--gutter));
-    }
   }
 
   .pager {

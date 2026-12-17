@@ -171,4 +171,4 @@ If I were running this in prod, I'd also put a concurrency cap and a kill switch
 
 ---
 
-The shop, scenarios, harness code, annotated transcripts and offline report checks live in [agent-harness-lab](https://github.com/the-pavels/agent-harness-lab). With Node 26 you can run the unit tests, scripted loop tests and offline report checks locally with no cluster or API key (`npm ci && make check`).
+The shop, scenarios, harness code, annotated transcripts and offline report checks live in [agent-harness-lab](https://github.com/the-pavels/agent-harness-lab). You can run the tests locally with no cluster or API key (`npm ci && make check`).
